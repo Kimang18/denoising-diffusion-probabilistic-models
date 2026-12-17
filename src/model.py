@@ -6,15 +6,15 @@ import torch.nn.functional as F
 import torchvision
 from safetensors.torch import save_model
 
-from modules.ddpm import DiffusionModel
-from modules.sampler import Sampler
+from src.modules.ddpm import DiffusionModel
+from src.modules.sampler import Sampler
 
 
 class Model(L.LightningModule):
     def __init__(self, cfg, learning_rate=5e-4):
         super().__init__()
         self.save_hyperparameters(ignore=["cfg"])
-        self.net = DiffusionModel(**cfg.get("net"))
+        self.net = DiffusionModel(**cfg.get("ddpm"))
         self.sampler = Sampler(**cfg.get("sampler"))
 
     def training_step(self, batch, batch_idx):
@@ -104,7 +104,7 @@ class Model(L.LightningModule):
 
 if __name__ == "__main__":
     cfg = {
-        "net": {
+        "ddpm": {
             "in_channels": 3,
             "start_dim": 64,
             "dim_mults": [1, 2, 4],
