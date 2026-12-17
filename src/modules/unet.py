@@ -4,16 +4,10 @@ import torch.nn.functional as F
 from torch import nn
 
 
-class UpSampleBlock(nn.Module):
-    def __init__(self, in_channels, out_channels):
-        super().__init__()
-        self.upsample = nn.Sequential(
-            nn.Upsample(scale_factor=2),
-            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding="same"),
-        )
-
+class UpSample(nn.Conv2d):
     def forward(self, x):
-        return self.upsample(x)
+        x = F.interpolate(x, scale_factor=2, mode="bilinear", align_corners=True)
+        return super().forward(x)
 
 
 class Transformer(nn.TransformerEncoderLayer):
@@ -176,7 +170,9 @@ class UNET(nn.Module):
                 )
             elif name == "upsample":
                 in_ch, out_ch = meta
-                self.decoder.append(UpSampleBlock(in_ch, out_ch))
+                self.decoder.append(
+                    UpSample(in_ch, out_ch, kernel_size=3, padding="same")
+                )
             else:  # residual or downchannel
                 in_ch, out_ch = meta
                 self.decoder.append(
@@ -217,7 +213,7 @@ class UNET(nn.Module):
                     residual = residual_list.pop()
                     x = torch.cat([residual, x], dim=1)
                 x = module(x, time_embed)
-            elif isinstance(module, UpSampleBlock):
+            elif isinstance(module, UpSample):
                 x = module(x)
             else:  # attention
                 x = module(x)
@@ -231,7 +227,7 @@ if __name__ == "__main__":
     time_embed = torch.rand(4, 32)
     output = rb(rand, time_embed)
     print(output.shape)
-    usb = UpSampleBlock(64, 64)
+    usb = UpSample(64, 64, kernel_size=3, padding="same")
     output = usb(output)
     print(output.shape)
 
