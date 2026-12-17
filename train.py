@@ -1,6 +1,5 @@
 import hydra
 import lightning as L
-from lightning.pytorch.callbacks import TQDMProgressBar
 from omegaconf import DictConfig
 
 
@@ -9,10 +8,18 @@ def main(cfg: DictConfig):
     L.seed_everything(cfg.seed)
     dm: L.LightningDataModule = hydra.utils.instantiate(cfg.data)
     model: L.LightningModule = hydra.utils.instantiate(cfg.model, cfg=cfg.net)
-    trainer = L.Trainer(
+
+    callbacks = []
+    callback_cfgs = cfg.get("callbacks")
+    if callback_cfgs is not None:
+        callbacks = [
+            hydra.utils.instantiate(cb_cfg) for cb_cfg in callback_cfgs.values()
+        ]
+
+    trainer: L.Trainer = hydra.utils.instantiate(
+        cfg.trainer,
+        callbacks=callbacks,
         check_val_every_n_epoch=None,
-        callbacks=[TQDMProgressBar(refresh_rate=50)],
-        **cfg.trainer,
     )
     trainer.fit(model, dm)
 
