@@ -197,9 +197,7 @@ class UNET(nn.Module):
                 x = module(x, time_embed)
                 if module.name == "residual":
                     residual_list.append(x)
-            elif isinstance(module, nn.Conv2d):  # downsample
-                x = module(x)
-            else:  # attention
+            else:  # downsample or attention
                 x = module(x)
 
         # pass through bottleneck
@@ -213,9 +211,7 @@ class UNET(nn.Module):
                     residual = residual_list.pop()
                     x = torch.cat([residual, x], dim=1)
                 x = module(x, time_embed)
-            elif isinstance(module, UpSample):
-                x = module(x)
-            else:  # attention
+            else:  # upsample or attention
                 x = module(x)
 
         return self.out_proj(x)
